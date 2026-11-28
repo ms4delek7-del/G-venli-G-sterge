@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1b1712">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Devriye Özet">
     <title>Poşkıran Konfeksiyon - Gece Devriyesi Özet ve Takip Paneli</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -56,6 +61,12 @@
             </div>
 
             <div class="flex items-center gap-2.5 ml-auto sm:ml-0">
+                <!-- Chrome Ana Ekrana Yükle Butonu -->
+                <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden touch-target px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-extrabold shadow-md flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95">
+                    <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+                    <span>Uygulamayı Yükle</span>
+                </button>
+
                 <!-- Canlı Senkronizasyon Durumu -->
                 <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold">
                     <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -63,7 +74,7 @@
                 </div>
 
                 <!-- Ayarlar Butonu -->
-                <button type="button" onclick="openSettingsModal()" title="Güvenlikçi ve Mail Ayarları" class="touch-target px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                <button type="button" onclick="openSettingsModal()" title="Güvenlikçi Ayarları" class="touch-target px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center gap-1.5 text-xs font-bold cursor-pointer">
                     <i data-lucide="settings" class="w-4 h-4 text-orange-400"></i>
                     <span class="hidden sm:inline">Ayarlar</span>
                 </button>
@@ -101,9 +112,9 @@
             </div>
 
             <div class="bg-white border border-[#e3dac9] rounded-2xl p-4 shadow-sm">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#7a6f60]">08:00 Otomatik Rapor</span>
-                <div class="text-sm font-extrabold text-[#231d16] mt-1.5 truncate" id="header-target-email">muhasebe@poskirankonfeksiyon.com</div>
-                <span class="text-[11px] text-emerald-700 font-semibold">PDF Kayıt + Otomatik Mail</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#7a6f60]">08:00 Otomatik PDF</span>
+                <div class="text-sm font-extrabold text-[#231d16] mt-1.5 truncate">Günlük PDF Kayıt & Arşiv</div>
+                <span class="text-[11px] text-emerald-700 font-semibold">20 Gün Saklanır • Otomatik Silinir</span>
             </div>
         </section>
 
@@ -121,11 +132,11 @@
                 </div>
 
                 <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-                    <button type="button" onclick="triggerEightAmDailyPdfAndEmail(false, true)" class="touch-target col-span-2 sm:col-span-1 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
-                        <span>PDF Kaydet & Mail Gönder</span>
+                    <button type="button" onclick="triggerEightAmDailyPdfSave(false)" class="touch-target col-span-2 sm:col-span-1 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="file-down" class="w-4 h-4 shrink-0"></i>
+                        <span>Günlük PDF Kaydet</span>
                     </button>
-                    <button type="button" onclick="triggerEightAmDailyPdfAndEmail(true, true)" class="touch-target px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                    <button type="button" onclick="triggerEightAmDailyPdfSave(true)" class="touch-target px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                         <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
                         <span>08:00 Test</span>
                     </button>
@@ -138,11 +149,11 @@
             <!-- Saat 08:00 Otomasyon Bilgi Şeridi -->
             <div class="bg-[#fbf9f5] border border-[#e6dec8] rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5c5245]">
                 <div class="flex items-start sm:items-center gap-2">
-                    <i data-lucide="mail-check" class="w-4 h-4 text-orange-600 shrink-0 mt-0.5 sm:mt-0"></i>
-                    <span><strong>08:00 Otomasyonu:</strong> Saat <strong>08:00</strong> itibarıyla gece devriye özeti <strong>PDF</strong> belgesi olarak kaydedilir ve <strong id="summary-target-email">muhasebe@poskirankonfeksiyon.com</strong> adresine otomatik olarak mail gönderilir.</span>
+                    <i data-lucide="file-check-2" class="w-4 h-4 text-orange-600 shrink-0 mt-0.5 sm:mt-0"></i>
+                    <span><strong>08:00 Otomasyonu & 20 Gün Arşiv Kuralı:</strong> Saat <strong>08:00</strong> itibarıyla gece devriye özeti günlük <strong>PDF</strong> belgesi olarak kaydedilir; arşivdeki PDF kayıtları kayıt tarihinden itibaren <strong>20 gün</strong> sonra otomatik olarak silinir.</span>
                 </div>
                 <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold whitespace-nowrap self-start sm:self-auto">
-                    08:00 PDF Kayıt & Mail Aktif
+                    08:00 PDF Arşiv Aktif (20 Gün)
                 </span>
             </div>
 
@@ -178,7 +189,7 @@
             <div class="flex items-center justify-between mb-3">
                 <div>
                     <h3 class="text-sm sm:text-base font-extrabold text-[#231d16]">Kaydedilen Gece Devriye PDF Arşivi</h3>
-                    <p class="text-xs text-[#6d6254]">Saat 08:00'de veya manuel oluşturulan PDF raporları burada tutulur.</p>
+                    <p class="text-xs text-[#6d6254]">Saat 08:00'de veya manuel oluşturulan PDF raporları kayıt tarihinden itibaren 20 gün boyunca saklanır, süresi dolanlar otomatik silinir.</p>
                 </div>
                 <span id="archive-count-badge" class="px-2.5 py-1 rounded-lg bg-[#f5f0e6] text-xs font-bold text-[#2c251d]">0 Kayıt</span>
             </div>
@@ -194,32 +205,15 @@
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
                 <h3 class="text-base font-extrabold text-white flex items-center gap-2">
                     <i data-lucide="sliders" class="w-5 h-5 text-orange-400"></i>
-                    <span>Merkez Takip & Otomasyon Ayarları</span>
+                    <span>Merkez Takip & Güvenlikçi Ayarları</span>
                 </h3>
                 <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <!-- E-Posta & Webhook Ayarları -->
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-stone-300 mb-1">08:00 Otomatik Rapor Alıcı Mail Adresi</label>
-                    <input type="email" id="target-email-input" value="muhasebe@poskirankonfeksiyon.com"
-                        class="w-full bg-black/30 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-stone-300 mb-1">İsteğe Bağlı Arka Plan Mail Servisi / Webhook URL</label>
-                    <input type="url" id="mail-webhook-url-input" placeholder="https://... (Opsiyonel SMTP / Apps Script URL)"
-                        class="w-full bg-black/30 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
-                </div>
-                <button type="button" onclick="saveAutomationSettings()" class="w-full touch-target py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-                    Ayarları Kaydet ve Senkronize Et
-                </button>
-            </div>
-
             <!-- Güvenlik Görevlisi Yönetimi (Giriş Terminaline Anında Yansır) -->
-            <div class="border-t border-white/10 pt-4 space-y-3">
+            <div class="space-y-3">
                 <label class="block text-xs font-bold text-stone-300">Güvenlik Görevlisi Listesi (Giriş Terminali ile Ortak)</label>
                 <div class="flex gap-2">
                     <input type="text" id="new-guard-name-input" placeholder="Örn: 5. Güvenlikçi - Hasan Aydın"
@@ -228,7 +222,7 @@
                         Ekle
                     </button>
                 </div>
-                <div id="settings-guards-list" class="space-y-2 max-h-44 overflow-y-auto">
+                <div id="settings-guards-list" class="space-y-2 max-h-60 overflow-y-auto">
                     <!-- Dinamik olarak doldurulur -->
                 </div>
             </div>
@@ -257,15 +251,17 @@
     </div>
 
     <!-- FIREBASE REALTIME CLOUD SYNC & PDF/MAIL OTOMASYONU -->
+    <!-- FIREBASE REALTIME CLOUD SYNC & PDF OTOMASYONU -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const TIME_SLOTS = ["19:00", "20:00", "21:00", "22:00", "23:00", "00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00"];
-        const DEFAULT_TARGET_EMAIL = "muhasebe@poskirankonfeksiyon.com";
         const SHARED_STORAGE_KEY = "poskiran_shared_patrol_state_v1";
         const PDF_ARCHIVE_KEY = "poskiran_devriye_pdf_archive_v2";
+        const RETENTION_DAYS = 20;
+        const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
         const DEFAULT_GUARDS = [
             { id: "guard_1", name: "1. Güvenlikçi - Ahmet Yılmaz", logs: {} },
@@ -277,8 +273,6 @@
         let state = {
             guards: JSON.parse(JSON.stringify(DEFAULT_GUARDS)),
             soundEnabled: true,
-            targetEmail: DEFAULT_TARGET_EMAIL,
-            mailWebhookUrl: "",
             lastAutoReportDate: null,
             lastRecordedText: "Henüz kayıt yok"
         };
@@ -342,19 +336,57 @@
             } catch (e) {}
         }
 
+        function parseArchiveCreatedAtMs(item) {
+            if (typeof item.createdAtMs === "number" && !Number.isNaN(item.createdAtMs)) {
+                return item.createdAtMs;
+            }
+            if (typeof item.createdAt === "string") {
+                const match = item.createdAt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+                if (match) {
+                    const [, dd, mm, yyyy, hh, min, ss = "0"] = match;
+                    const parsed = new Date(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh), Number(min), Number(ss)).getTime();
+                    if (!Number.isNaN(parsed)) return parsed;
+                }
+            }
+            return Date.now();
+        }
+
+        function purgeExpiredPdfArchive(silent = true) {
+            const nowMs = Date.now();
+            const beforeCount = pdfArchive.length;
+            pdfArchive = pdfArchive.filter((item) => {
+                const createdMs = parseArchiveCreatedAtMs(item);
+                item.createdAtMs = createdMs;
+                return (nowMs - createdMs) < RETENTION_MS;
+            });
+
+            if (pdfArchive.length !== beforeCount) {
+                savePdfArchive();
+                if (!silent) {
+                    const removed = beforeCount - pdfArchive.length;
+                    showToast(`20 günlük saklama süresi dolan ${removed} PDF kaydı otomatik silindi.`);
+                }
+                return true;
+            }
+            return false;
+        }
+
         function loadPdfArchive() {
             try {
                 const raw = localStorage.getItem(PDF_ARCHIVE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) pdfArchive = parsed;
+                    if (Array.isArray(parsed)) {
+                        pdfArchive = parsed;
+                        purgeExpiredPdfArchive(true);
+                    }
                 }
             } catch (e) {}
         }
 
         function savePdfArchive() {
             try {
-                localStorage.setItem(PDF_ARCHIVE_KEY, JSON.stringify(pdfArchive.slice(0, 20)));
+                localStorage.setItem(PDF_ARCHIVE_KEY, JSON.stringify(pdfArchive.slice(0, 30)));
             } catch (e) {}
         }
 
@@ -365,8 +397,6 @@
                     await setDoc(sharedDocRef, {
                         guards: state.guards,
                         soundEnabled: state.soundEnabled,
-                        targetEmail: state.targetEmail || DEFAULT_TARGET_EMAIL,
-                        mailWebhookUrl: state.mailWebhookUrl || "",
                         lastAutoReportDate: state.lastAutoReportDate || null,
                         lastRecordedText: state.lastRecordedText || "Henüz kayıt yok",
                         lastUpdatedAt: new Date().toISOString()
@@ -375,14 +405,6 @@
                     console.error("Bulut güncelleme hatası:", err);
                 }
             }
-        }
-
-        function updateEmailLabels() {
-            const target = state.targetEmail || DEFAULT_TARGET_EMAIL;
-            const hEl = document.getElementById("header-target-email");
-            const sEl = document.getElementById("summary-target-email");
-            if (hEl) hEl.textContent = target;
-            if (sEl) sEl.textContent = target;
         }
 
         function renderSummaryTableAndStats() {
@@ -438,11 +460,11 @@
             if (rateEl) rateEl.textContent = `Tamamlanma: %${pct}`;
             if (lastEntryEl) lastEntryEl.textContent = state.lastRecordedText || "Henüz kayıt yok";
 
-            updateEmailLabels();
             if (window.lucide) window.lucide.createIcons();
         }
 
         function renderPdfArchive() {
+            purgeExpiredPdfArchive(true);
             const listEl = document.getElementById("pdf-archive-list");
             const badgeEl = document.getElementById("archive-count-badge");
             if (badgeEl) badgeEl.textContent = `${pdfArchive.length} Kayıt`;
@@ -453,17 +475,22 @@
                 return;
             }
 
-            listEl.innerHTML = pdfArchive.map((item, idx) => `
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#faf7f2] border border-[#e6dec8] rounded-2xl px-4 py-3 text-xs">
-                    <div>
-                        <div class="font-extrabold text-[#231d16]">${item.fileName}</div>
-                        <div class="text-[11px] text-[#6d6254]">Oluşturulma: ${item.createdAt} • Durum: <strong class="text-emerald-700">${item.status}</strong></div>
+            const nowMs = Date.now();
+            listEl.innerHTML = pdfArchive.map((item, idx) => {
+                const createdMs = parseArchiveCreatedAtMs(item);
+                const remainingDays = Math.max(1, Math.ceil((RETENTION_MS - (nowMs - createdMs)) / (24 * 60 * 60 * 1000)));
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#faf7f2] border border-[#e6dec8] rounded-2xl px-4 py-3 text-xs">
+                        <div>
+                            <div class="font-extrabold text-[#231d16]">${item.fileName}</div>
+                            <div class="text-[11px] text-[#6d6254]">Oluşturulma: ${item.createdAt} • Durum: <strong class="text-emerald-700">${item.status}</strong> • Otomatik Silinmeye: <strong class="text-amber-700">${remainingDays} gün</strong></div>
+                        </div>
+                        <button type="button" onclick="downloadArchivedPdf(${idx})" class="touch-target px-3 py-1.5 rounded-xl bg-[#231d16] hover:bg-[#382f24] text-white font-bold text-xs cursor-pointer self-start sm:self-auto">
+                            PDF İndir
+                        </button>
                     </div>
-                    <button type="button" onclick="downloadArchivedPdf(${idx})" class="touch-target px-3 py-1.5 rounded-xl bg-[#231d16] hover:bg-[#382f24] text-white font-bold text-xs cursor-pointer self-start sm:self-auto">
-                        PDF İndir
-                    </button>
-                </div>
-            `).join("");
+                `;
+            }).join("");
         }
 
         window.downloadArchivedPdf = function (index) {
@@ -488,7 +515,7 @@
             docPdf.setFontSize(15);
             docPdf.text("POSKIRAN KONFEKSIYON - GECE DEVRIYESI OZET RAPORU", 14, 16);
             docPdf.setFontSize(10);
-            docPdf.text(`Tarih: ${dateStr} | Rapor Saati: ${timeStr} | Alici: ${state.targetEmail || DEFAULT_TARGET_EMAIL}`, 14, 23);
+            docPdf.text(`Tarih: ${dateStr} | Rapor Saati: ${timeStr} | Saklama Suresi: 20 Gun`, 14, 23);
 
             let y = 34;
             docPdf.setFontSize(9);
@@ -516,53 +543,22 @@
             return { fileName, dataUrl };
         }
 
-        window.triggerEightAmDailyPdfAndEmail = async function (isTest = false, manualTrigger = false) {
+        window.triggerEightAmDailyPdfSave = function (isTest = false) {
             const now = new Date();
-            const targetEmail = state.targetEmail || DEFAULT_TARGET_EMAIL;
+            purgeExpiredPdfArchive(true);
             const { fileName, dataUrl } = generatePatrolPdfData(now);
-
-            let deliveryStatus = `PDF Kaydedildi & ${targetEmail} mail akışı başlatıldı`;
-
-            // Webhook yapılandırılmışsa arka planda PDF verisiyle gönder
-            if (state.mailWebhookUrl) {
-                try {
-                    await fetch(state.mailWebhookUrl, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            to: targetEmail,
-                            subject: `Gece Devriyesi Özeti - ${now.toLocaleDateString("tr-TR")}`,
-                            fileName,
-                            pdfDataUrl: dataUrl,
-                            guards: state.guards
-                        })
-                    });
-                    deliveryStatus = `PDF Kaydedildi & ${targetEmail} adresine otomatik iletildi`;
-                } catch (e) {
-                    deliveryStatus = `PDF Kaydedildi (${targetEmail} istemci maili açıldı)`;
-                }
-            }
-
-            if (manualTrigger && !state.mailWebhookUrl) {
-                const subject = encodeURIComponent(`Poşkıran Konfeksiyon - Gece Devriyesi Özeti (${now.toLocaleDateString("tr-TR")})`);
-                const bodyLines = state.guards.map(g => {
-                    const count = g.logs ? Object.keys(g.logs).length : 0;
-                    return `${g.name}: ${count}/12 devriye`;
-                }).join("%0D%0A");
-                const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=Merhaba,%0D%0A%0D%0A${now.toLocaleDateString("tr-TR")} tarihli gece devriyesi PDF ozeti ekte/arsivde hazirlanmistir.%0D%0A%0D%0A${bodyLines}`;
-                window.open(mailtoUrl, "_blank");
-            }
 
             pdfArchive.unshift({
                 fileName,
                 dataUrl,
+                createdAtMs: now.getTime(),
                 createdAt: `${now.toLocaleDateString("tr-TR")} ${now.toLocaleTimeString("tr-TR")}`,
-                status: isTest ? `08:00 Test (${deliveryStatus})` : deliveryStatus
+                status: isTest ? "08:00 Test PDF Kaydedildi (20 Gün Arşiv)" : "Günlük PDF Kaydedildi (20 Gün Arşiv)"
             });
             savePdfArchive();
             renderPdfArchive();
 
-            showToast(`${fileName} kaydedildi ve ${targetEmail} için mail süreci çalıştırıldı.`);
+            showToast(`${fileName} PDF olarak kaydedildi ve 20 günlük arşive eklendi.`);
         };
 
         function checkEightAmAutomation(now = new Date()) {
@@ -570,17 +566,13 @@
             if (now.getHours() === 8 && now.getMinutes() === 0 && state.lastAutoReportDate !== todayKey) {
                 state.lastAutoReportDate = todayKey;
                 persistSharedState();
-                triggerEightAmDailyPdfAndEmail(false, false);
+                triggerEightAmDailyPdfSave(false);
             }
         }
 
         // Ayarlar & Güvenlikçi Yönetimi
         window.openSettingsModal = function () {
             const modal = document.getElementById("settings-modal");
-            const emailInput = document.getElementById("target-email-input");
-            const webhookInput = document.getElementById("mail-webhook-url-input");
-            if (emailInput) emailInput.value = state.targetEmail || DEFAULT_TARGET_EMAIL;
-            if (webhookInput) webhookInput.value = state.mailWebhookUrl || "";
             renderSettingsGuardsList();
             if (modal) {
                 modal.classList.remove("hidden");
@@ -594,20 +586,6 @@
                 modal.classList.add("hidden");
                 modal.classList.remove("flex");
             }
-        };
-
-        window.saveAutomationSettings = async function () {
-            const emailInput = document.getElementById("target-email-input");
-            const webhookInput = document.getElementById("mail-webhook-url-input");
-            if (emailInput && emailInput.value.trim()) {
-                state.targetEmail = emailInput.value.trim();
-            }
-            if (webhookInput) {
-                state.mailWebhookUrl = webhookInput.value.trim();
-            }
-            await persistSharedState();
-            updateEmailLabels();
-            showToast("Ayarlar kaydedildi ve tüm cihazlarla senkronize edildi.");
         };
 
         function renderSettingsGuardsList() {
@@ -679,6 +657,9 @@
             const dateEl = document.getElementById("live-date");
             if (clockEl) clockEl.textContent = now.toLocaleTimeString("tr-TR");
             if (dateEl) dateEl.textContent = now.toLocaleDateString("tr-TR");
+            if (purgeExpiredPdfArchive(false)) {
+                renderPdfArchive();
+            }
             checkEightAmAutomation(now);
         }
 
@@ -714,8 +695,6 @@
                             if (data && Array.isArray(data.guards)) {
                                 state.guards = data.guards;
                                 if (typeof data.soundEnabled === "boolean") state.soundEnabled = data.soundEnabled;
-                                if (data.targetEmail) state.targetEmail = data.targetEmail;
-                                if (typeof data.mailWebhookUrl === "string") state.mailWebhookUrl = data.mailWebhookUrl;
                                 if (data.lastAutoReportDate) state.lastAutoReportDate = data.lastAutoReportDate;
                                 if (data.lastRecordedText) state.lastRecordedText = data.lastRecordedText;
 
@@ -754,7 +733,146 @@
             updateClockLoop();
             setInterval(updateClockLoop, 1000);
             initRealtimeSummarySync();
+            setupPwaInstallSupport({
+                name: "Poskıran Konfeksiyon - Gece Devriyesi Özet & Takip",
+                shortName: "Devriye Özet",
+                themeColor: "#1b1712",
+                bgColor: "#f3efe6",
+                accentColor: "#059669",
+                badgeText: "ÖZET"
+            });
         });
+
+        // CHROME ANA EKRANA YÜKLEME (PWA MANIFEST + SERVICE WORKER + INSTALL PROMPT)
+        let deferredInstallPrompt = null;
+
+        function createPwaIconDataUrl(accentColor, badgeText) {
+            const canvas = document.createElement("canvas");
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = "#1b1712";
+            ctx.beginPath();
+            ctx.roundRect(0, 0, 512, 512, 96);
+            ctx.fill();
+
+            ctx.fillStyle = accentColor;
+            ctx.beginPath();
+            ctx.roundRect(44, 44, 424, 424, 72);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "900 132px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("PK", 256, 225);
+
+            ctx.font = "800 46px Inter, Arial, sans-serif";
+            ctx.fillText(badgeText, 256, 355);
+
+            return canvas.toDataURL("image/png");
+        }
+
+        function setupPwaInstallSupport({ name, shortName, themeColor, bgColor, accentColor, badgeText }) {
+            try {
+                const iconPng = createPwaIconDataUrl(accentColor, badgeText);
+
+                let appleIcon = document.querySelector("link[rel='apple-touch-icon']");
+                if (!appleIcon) {
+                    appleIcon = document.createElement("link");
+                    appleIcon.rel = "apple-touch-icon";
+                    document.head.appendChild(appleIcon);
+                }
+                appleIcon.href = iconPng;
+
+                const manifestObj = {
+                    name,
+                    short_name: shortName,
+                    start_url: window.location.href,
+                    scope: "./",
+                    display: "standalone",
+                    orientation: "any",
+                    background_color: bgColor,
+                    theme_color: themeColor,
+                    icons: [
+                        { src: iconPng, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: iconPng, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.createElement("link");
+                manifestLink.rel = "manifest";
+                manifestLink.href = manifestUrl;
+                document.head.appendChild(manifestLink);
+
+                if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+                    const swCode = `
+                        const CACHE_NAME = 'poskiran-ozet-pwa-v1';
+                        self.addEventListener('install', (e) => {
+                            self.skipWaiting();
+                        });
+                        self.addEventListener('activate', (e) => {
+                            e.waitUntil(self.clients.claim());
+                        });
+                        self.addEventListener('fetch', (e) => {
+                            if (e.request.method !== 'GET') return;
+                            e.respondWith(
+                                fetch(e.request).then((res) => {
+                                    const copy = res.clone();
+                                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
+                                    return res;
+                                }).catch(() => caches.match(e.request))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: "application/javascript" });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+
+                const installBtn = document.getElementById("pwa-install-btn");
+                const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+                window.addEventListener("beforeinstallprompt", (e) => {
+                    e.preventDefault();
+                    deferredInstallPrompt = e;
+                    if (installBtn && !isStandalone) {
+                        installBtn.classList.remove("hidden");
+                    }
+                });
+
+                window.addEventListener("appinstalled", () => {
+                    deferredInstallPrompt = null;
+                    if (installBtn) installBtn.classList.add("hidden");
+                    showToast("Uygulama cihazınızın ana ekranına başarıyla yüklendi.");
+                });
+
+                if (!isStandalone && installBtn) {
+                    setTimeout(() => {
+                        installBtn.classList.remove("hidden");
+                    }, 1500);
+                }
+            } catch (err) {
+                console.warn("PWA kurulum hazırlığı:", err);
+            }
+        }
+
+        window.triggerPwaInstall = async function () {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                if (choice && choice.outcome === "accepted") {
+                    deferredInstallPrompt = null;
+                    const btn = document.getElementById("pwa-install-btn");
+                    if (btn) btn.classList.add("hidden");
+                }
+                return;
+            }
+            showToast("Chrome sağ üst menüsünden (⋮) 'Ana ekrana ekle' veya 'Uygulamayı yükle' seçeneğine dokunun.");
+        };
     </script>
 </body>
 </html>
