@@ -321,15 +321,15 @@
             if (active) {
                 dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
                 if (isCloudReady && isLanPeerReady) {
-                    text.textContent = "Ağ & Bulut Eşitlendi";
+                    text.textContent = "Tüm Ağlar & Bulut Eşitlendi";
                 } else if (isLanPeerReady) {
-                    text.textContent = "Aynı Ağ Bağlı (Canlı)";
+                    text.textContent = "Wi-Fi & Mobil Veri Bağlı (Canlı)";
                 } else {
-                    text.textContent = label || "Canlı Bağlı (Anlık Takip)";
+                    text.textContent = label || "Canlı Bağlı (Tüm Ağlar)";
                 }
             } else {
                 dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
-                text.textContent = label || "Ağ Eşitlemesi Aranıyor...";
+                text.textContent = label || "İnternet Eşitlemesi Kuruluyor...";
             }
         }
 
@@ -471,9 +471,21 @@
 
             if (typeof window.Peer === "undefined") return;
 
+            const peerIceConfig = {
+                debug: 0,
+                config: {
+                    iceServers: [
+                        { urls: "stun:stun.l.google.com:19302" },
+                        { urls: "stun:stun1.l.google.com:19302" },
+                        { urls: "stun:stun2.l.google.com:19302" },
+                        { urls: "stun:global.stun.twilio.com:3478" }
+                    ]
+                }
+            };
+
             const connectAsClient = () => {
                 try {
-                    const clientPeer = new window.Peer();
+                    const clientPeer = new window.Peer(peerIceConfig);
                     clientPeer.on("open", () => {
                         const conn = clientPeer.connect(LAN_ROOM_HOST_ID, { reliable: true });
                         lanClientConn = conn;
@@ -490,18 +502,19 @@
                         conn.on("close", () => {
                             isLanPeerReady = false;
                             updateCloudStatusBadge(isCloudReady);
-                            setTimeout(initLocalNetworkSync, 4000);
+                            setTimeout(initLocalNetworkSync, 3500);
                         });
                         conn.on("error", () => {
                             isLanPeerReady = false;
                             updateCloudStatusBadge(isCloudReady);
+                            setTimeout(initLocalNetworkSync, 5000);
                         });
                     });
                 } catch (e) {}
             };
 
             try {
-                const hostCandidate = new window.Peer(LAN_ROOM_HOST_ID);
+                const hostCandidate = new window.Peer(LAN_ROOM_HOST_ID, peerIceConfig);
                 hostCandidate.on("open", () => {
                     lanHostPeer = hostCandidate;
                     isLanPeerReady = true;
@@ -537,65 +550,80 @@
             } catch (e) {
                 connectAsClient();
             }
+
+            window.addEventListener("online", () => {
+                persistSharedState();
+                if (!isLanPeerReady) initLocalNetworkSync();
+            });
+        }
+
+        function formatExactTime(dateObj = new Date()) {
+            return dateObj.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        }
+
+        function updateClockLoop() {
+            const now = new Date();
+            const clockEl = document.getElementById("live-clock");
+            const dateEl = document.getElementById("live-date");
+            if (clockEl) clockEl.textContent = formatExactTime(now);
+            if (dateEl) dateEl.textContent = now.toLocaleDateString("tr-TR");
+
+            if (now.getHours() === 8 && now.getMinutes() === 0) {
+                const todayKey = now.toISOString().slice(0, 10);
+                if (state.lastAutoReportDate !== todayKey) {
+                    state.lastAutoReportDate = todayKey;
+                    persistSharedState();
+                    window.triggerEightAmDailyPdfSave(false);
+                }
+            }
         }
 
         function renderSummaryTableAndStats() {
             const tbody = document.getElementById("summary-table-body");
-            if (!tbody) return;
-
-            let totalDone = 0;
-            const totalPossible = state.guards.length * TIME_SLOTS.length;
-
-            tbody.innerHTML = state.guards.map((guard) => {
-                const logs = guard.logs || {};
-                const guardCount = Object.keys(logs).length;
-                totalDone += guardCount;
-
-                const cells = TIME_SLOTS.map(slot => {
-                    const timeVal = logs[slot];
-                    if (timeVal) {
-                        return `
-                            <td class="py-2.5 px-1.5 text-center">
-                                <div class="inline-flex flex-col items-center justify-center px-2 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] leading-tight">
-                                    <span>✓</span>
-                                    <span class="tabular-nums">${timeVal.slice(0, 5)}</span>
-                                </div>
-                            </td>
-                        `;
-                    }
-                    return `
-                        <td class="py-2.5 px-1.5 text-center">
-                            <span class="inline-block px-2 py-1.5 rounded-lg bg-stone-100 text-stone-400 text-[10px] font-medium">—</span>
-                        </td>
-                    `;
-                }).join("");
-
-                return `
-                    <tr class="hover:bg-[#faf7f2] transition-colors">
-                        <td class="py-3 px-3.5 font-extrabold text-[#231d16] sticky left-0 bg-white z-10 border-r border-[#eee7d8]">
-                            <div>${guard.name}</div>
-                            <div class="text-[10px] font-semibold text-emerald-700">${guardCount} / ${TIME_SLOTS.length} Devriye</div>
-                        </td>
-                        ${cells}
-                    </tr>
-                `;
-            }).join("");
-
             const guardCountEl = document.getElementById("stat-guard-count");
             const totalPatrolsEl = document.getElementById("stat-total-patrols");
-            const rateEl = document.getElementById("stat-completion-rate");
+            const completionRateEl = document.getElementById("stat-completion-rate");
             const lastEntryEl = document.getElementById("stat-last-entry");
 
-            if (guardCountEl) guardCountEl.textContent = String(state.guards.length);
-            if (totalPatrolsEl) totalPatrolsEl.textContent = `${totalDone} / ${totalPossible}`;
-            const pct = totalPossible > 0 ? Math.round((totalDone / totalPossible) * 100) : 0;
-            if (rateEl) rateEl.textContent = `Tamamlanma: %${pct}`;
+            const guards = Array.isArray(state.guards) ? state.guards : [];
+            const totalSlots = guards.length * TIME_SLOTS.length;
+            let completedCount = 0;
+
+            if (tbody) {
+                tbody.innerHTML = guards.map((g) => {
+                    const logs = g.logs || {};
+                    const cellsHtml = TIME_SLOTS.map((slot) => {
+                        const val = logs[slot];
+                        if (val) {
+                            completedCount++;
+                            return `<td class="py-2.5 px-1.5 text-center">
+                                <span class="inline-block px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-[11px] tabular-nums">${val}</span>
+                            </td>`;
+                        }
+                        return `<td class="py-2.5 px-1.5 text-center">
+                            <span class="inline-block px-2 py-1 rounded-lg bg-stone-100 text-stone-400 text-[11px]">—</span>
+                        </td>`;
+                    }).join("");
+
+                    return `<tr class="hover:bg-[#fbf9f5]">
+                        <td class="py-3 px-3.5 font-extrabold text-[#231d16] sticky left-0 bg-white z-10 border-r border-[#eee7d8] whitespace-nowrap">${g.name}</td>
+                        ${cellsHtml}
+                    </tr>`;
+                }).join("");
+            }
+
+            if (guardCountEl) guardCountEl.textContent = String(guards.length);
+            if (totalPatrolsEl) totalPatrolsEl.textContent = `${completedCount} / ${totalSlots}`;
+            const pct = totalSlots > 0 ? Math.round((completedCount / totalSlots) * 100) : 0;
+            if (completionRateEl) completionRateEl.textContent = `Tamamlanma: %${pct}`;
             if (lastEntryEl) lastEntryEl.textContent = state.lastRecordedText || "Henüz kayıt yok";
 
+            renderPdfArchiveList();
+            renderSettingsGuardsList();
             if (window.lucide) window.lucide.createIcons();
         }
 
-        function renderPdfArchive() {
+        function renderPdfArchiveList() {
             purgeExpiredPdfArchive(true);
             const listEl = document.getElementById("pdf-archive-list");
             const badgeEl = document.getElementById("archive-count-badge");
@@ -603,110 +631,116 @@
             if (!listEl) return;
 
             if (pdfArchive.length === 0) {
-                listEl.innerHTML = `<div class="text-xs text-stone-500 bg-[#faf7f2] border border-[#e6dec8] rounded-2xl p-4 text-center">Henüz kaydedilmiş gece devriye PDF raporu bulunmuyor.</div>`;
+                listEl.innerHTML = `<div class="text-xs text-[#7a6f60] bg-[#fbf9f5] border border-dashed border-[#e3dac9] rounded-2xl p-4 text-center">Henüz kaydedilmiş günlük PDF arşivi bulunmuyor.</div>`;
                 return;
             }
 
             const nowMs = Date.now();
             listEl.innerHTML = pdfArchive.map((item, idx) => {
                 const createdMs = parseArchiveCreatedAtMs(item);
-                const remainingDays = Math.max(1, Math.ceil((RETENTION_MS - (nowMs - createdMs)) / (24 * 60 * 60 * 1000)));
-                return `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#faf7f2] border border-[#e6dec8] rounded-2xl px-4 py-3 text-xs">
-                        <div>
-                            <div class="font-extrabold text-[#231d16]">${item.fileName}</div>
-                            <div class="text-[11px] text-[#6d6254]">Oluşturulma: ${item.createdAt} • Durum: <strong class="text-emerald-700">${item.status}</strong> • Otomatik Silinmeye: <strong class="text-amber-700">${remainingDays} gün</strong></div>
-                        </div>
-                        <button type="button" onclick="downloadArchivedPdf(${idx})" class="touch-target px-3 py-1.5 rounded-xl bg-[#231d16] hover:bg-[#382f24] text-white font-bold text-xs cursor-pointer self-start sm:self-auto">
-                            PDF İndir
-                        </button>
+                const remainingMs = Math.max(0, RETENTION_MS - (nowMs - createdMs));
+                const remainingDays = Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+                return `<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-[#fbf9f5] border border-[#e6dec8]">
+                    <div>
+                        <div class="text-xs font-extrabold text-[#231d16]">${item.fileName}</div>
+                        <div class="text-[11px] text-[#6d6254]">Kayıt: ${item.createdAt} • Tamamlanan Devriye: ${item.summaryText || "-"}</div>
                     </div>
-                `;
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold">${remainingDays} gün kaldı</span>
+                        <button type="button" onclick="downloadArchivedPdf(${idx})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">İndir</button>
+                    </div>
+                </div>`;
             }).join("");
         }
 
-        window.downloadArchivedPdf = function (index) {
-            const item = pdfArchive[index];
-            if (!item || !item.dataUrl) return;
-            const link = document.createElement("a");
-            link.href = item.dataUrl;
-            link.download = item.fileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        };
+        function renderSettingsGuardsList() {
+            const container = document.getElementById("settings-guards-list");
+            if (!container) return;
+            container.innerHTML = (state.guards || []).map((g) => `
+                <div class="flex items-center justify-between gap-2 bg-black/30 border border-white/10 rounded-xl px-3 py-2">
+                    <span class="text-xs font-semibold text-white truncate">${g.name}</span>
+                    <button type="button" onclick="removeGuardById('${g.id}')" class="px-2.5 py-1 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-[11px] font-bold cursor-pointer">Sil</button>
+                </div>
+            `).join("");
+        }
 
-        function generatePatrolPdfData(now = new Date()) {
-            const { jsPDF } = window.jspdf;
-            const docPdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-            const dateStr = now.toLocaleDateString("tr-TR");
-            const timeStr = now.toLocaleTimeString("tr-TR");
-            const fileDate = dateStr.replace(/\./g, "-");
-            const fileName = `Gece_Devriye_Ozeti_${fileDate}.pdf`;
-
-            docPdf.setFontSize(15);
-            docPdf.text("POSKIRAN KONFEKSIYON - GECE DEVRIYESI OZET RAPORU", 14, 16);
-            docPdf.setFontSize(10);
-            docPdf.text(`Tarih: ${dateStr} | Rapor Saati: ${timeStr} | Saklama Suresi: 20 Gun`, 14, 23);
-
-            let y = 34;
-            docPdf.setFontSize(9);
-            docPdf.text("Guvenlik Gorevlisi", 14, y);
-            TIME_SLOTS.forEach((slot, idx) => {
-                docPdf.text(slot, 78 + idx * 17, y);
-            });
-
-            y += 4;
-            docPdf.line(14, y, 282, y);
-            y += 7;
-
-            state.guards.forEach((guard) => {
-                const safeName = guard.name.replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/ü/g, "u").replace(/Ü/g, "U").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ö/g, "o").replace(/Ö/g, "O").replace(/ç/g, "c").replace(/Ç/g, "C");
-                docPdf.text(safeName.slice(0, 32), 14, y);
-                TIME_SLOTS.forEach((slot, idx) => {
-                    const val = guard.logs && guard.logs[slot] ? guard.logs[slot].slice(0, 5) : "-";
-                    docPdf.text(val, 78 + idx * 17, y);
+        function buildPdfDocument() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString("tr-TR").replace(/\./g, "-");
+            const fileName = `Gece_Devriye_Ozeti_${dateStr}.pdf`;
+            let completedCount = 0;
+            const totalSlots = state.guards.length * TIME_SLOTS.length;
+            state.guards.forEach((g) => {
+                TIME_SLOTS.forEach((slot) => {
+                    if (g.logs && g.logs[slot]) completedCount++;
                 });
-                y += 8;
             });
 
-            const dataUrl = docPdf.output("datauristring");
-            docPdf.save(fileName);
-            return { fileName, dataUrl };
+            let pdfDataUri = null;
+            if (window.jspdf && window.jspdf.jsPDF) {
+                const docPdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+                docPdf.setFontSize(14);
+                docPdf.text("POSKIRAN KONFEKSIYON - GECE DEVRIYE OZETI", 14, 16);
+                docPdf.setFontSize(10);
+                docPdf.text(`Tarih: ${now.toLocaleString("tr-TR")} | Tamamlanan: ${completedCount}/${totalSlots}`, 14, 23);
+
+                let y = 33;
+                docPdf.setFontSize(8);
+                docPdf.text("Guvenlik Gorevlisi", 14, y);
+                TIME_SLOTS.forEach((slot, i) => {
+                    docPdf.text(slot, 78 + i * 17, y);
+                });
+                y += 6;
+
+                state.guards.forEach((g) => {
+                    const safeName = g.name.replace(/ğ/g, "g").replace(/Ğ/g, "G").replace(/ü/g, "u").replace(/Ü/g, "U").replace(/ş/g, "s").replace(/Ş/g, "S").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ö/g, "o").replace(/Ö/g, "O").replace(/ç/g, "c").replace(/Ç/g, "C");
+                    docPdf.text(safeName.slice(0, 32), 14, y);
+                    TIME_SLOTS.forEach((slot, i) => {
+                        const val = (g.logs && g.logs[slot]) ? g.logs[slot].slice(0, 5) : "-";
+                        docPdf.text(val, 78 + i * 17, y);
+                    });
+                    y += 7;
+                });
+
+                pdfDataUri = docPdf.output("datauristring");
+                docPdf.save(fileName);
+            }
+
+            return {
+                fileName,
+                createdAt: now.toLocaleString("tr-TR"),
+                createdAtMs: Date.now(),
+                summaryText: `${completedCount} / ${totalSlots}`,
+                dataUri: pdfDataUri
+            };
         }
 
         window.triggerEightAmDailyPdfSave = function (isTest = false) {
-            const now = new Date();
+            const record = buildPdfDocument();
+            pdfArchive.unshift(record);
             purgeExpiredPdfArchive(true);
-            const { fileName, dataUrl } = generatePatrolPdfData(now);
-
-            pdfArchive.unshift({
-                fileName,
-                dataUrl,
-                createdAtMs: now.getTime(),
-                createdAt: `${now.toLocaleDateString("tr-TR")} ${now.toLocaleTimeString("tr-TR")}`,
-                status: isTest ? "08:00 Test PDF Kaydedildi (20 Gün Arşiv)" : "Günlük PDF Kaydedildi (20 Gün Arşiv)"
-            });
             savePdfArchive();
-            renderPdfArchive();
-
-            showToast(`${fileName} PDF olarak kaydedildi ve 20 günlük arşive eklendi.`);
+            renderPdfArchiveList();
+            showToast(isTest ? `08:00 Test PDF kaydedildi: ${record.fileName}` : `Günlük PDF kaydedildi: ${record.fileName}`);
         };
 
-        function checkEightAmAutomation(now = new Date()) {
-            const todayKey = now.toISOString().slice(0, 10);
-            if (now.getHours() === 8 && now.getMinutes() === 0 && state.lastAutoReportDate !== todayKey) {
-                state.lastAutoReportDate = todayKey;
-                persistSharedState();
-                triggerEightAmDailyPdfSave(false);
+        window.downloadArchivedPdf = function (index) {
+            const item = pdfArchive[index];
+            if (!item) return;
+            if (item.dataUri) {
+                const a = document.createElement("a");
+                a.href = item.dataUri;
+                a.download = item.fileName;
+                a.click();
+            } else {
+                buildPdfDocument();
             }
-        }
+        };
 
-        // Ayarlar & Güvenlikçi Yönetimi
         window.openSettingsModal = function () {
             const modal = document.getElementById("settings-modal");
-            renderSettingsGuardsList();
             if (modal) {
+                renderSettingsGuardsList();
                 modal.classList.remove("hidden");
                 modal.classList.add("flex");
             }
@@ -720,42 +754,27 @@
             }
         };
 
-        function renderSettingsGuardsList() {
-            const listEl = document.getElementById("settings-guards-list");
-            if (!listEl) return;
-            listEl.innerHTML = state.guards.map(g => `
-                <div class="flex items-center justify-between bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-xs">
-                    <span class="font-semibold text-white truncate">${g.name}</span>
-                    <button type="button" onclick="removeGuard('${g.id}')" class="text-red-400 hover:text-red-300 font-bold px-2 py-1 cursor-pointer">Sil</button>
-                </div>
-            `).join("");
-        }
-
         window.addNewGuard = async function () {
             const input = document.getElementById("new-guard-name-input");
-            if (!input || !input.value.trim()) return;
-            state.guards.push({
-                id: "guard_" + Date.now(),
-                name: input.value.trim(),
-                logs: {}
-            });
+            if (!input) return;
+            const name = input.value.trim();
+            if (!name) return;
+            state.guards.push({ id: "guard_" + Date.now(), name, logs: {} });
             input.value = "";
-            await persistSharedState();
-            renderSettingsGuardsList();
             renderSummaryTableAndStats();
-            showToast("Yeni güvenlikçi eklendi (Giriş terminaline yansıtıldı).");
+            await persistSharedState();
+            showToast("Yeni güvenlik görevlisi eklendi.");
         };
 
-        window.removeGuard = async function (guardId) {
+        window.removeGuardById = async function (guardId) {
             if (state.guards.length <= 1) {
                 showToast("En az 1 güvenlik görevlisi kalmalıdır.", true);
                 return;
             }
-            state.guards = state.guards.filter(g => g.id !== guardId);
-            await persistSharedState();
-            renderSettingsGuardsList();
+            state.guards = state.guards.filter((g) => g.id !== guardId);
             renderSummaryTableAndStats();
-            showToast("Güvenlik görevlisi listeden çıkarıldı.");
+            await persistSharedState();
+            showToast("Güvenlik görevlisi silindi.");
         };
 
         window.openResetConfirmModal = function () {
@@ -775,39 +794,27 @@
         };
 
         window.confirmResetLogs = async function () {
-            state.guards.forEach(g => { g.logs = {}; });
+            state.guards.forEach((g) => { g.logs = {}; });
             state.lastRecordedText = "Çizelge sıfırlandı";
-            await persistSharedState();
+            window.closeResetConfirmModal();
             renderSummaryTableAndStats();
-            closeResetConfirmModal();
+            await persistSharedState();
             showToast("Tüm devriye kayıtları sıfırlandı.");
         };
-
-        function updateClockLoop() {
-            const now = new Date();
-            const clockEl = document.getElementById("live-clock");
-            const dateEl = document.getElementById("live-date");
-            if (clockEl) clockEl.textContent = now.toLocaleTimeString("tr-TR");
-            if (dateEl) dateEl.textContent = now.toLocaleDateString("tr-TR");
-            if (purgeExpiredPdfArchive(false)) {
-                renderPdfArchive();
-            }
-            checkEightAmAutomation(now);
-        }
 
         async function initRealtimeSummarySync() {
             loadLocalMirror();
             loadPdfArchive();
             renderSummaryTableAndStats();
-            renderPdfArchive();
+            initLocalNetworkSync();
 
             try {
                 if (typeof __firebase_config !== "undefined" && __firebase_config) {
                     const firebaseConfig = JSON.parse(__firebase_config);
-                    const appId = typeof __app_id !== "undefined" ? __app_id : "poskiran-devriye-ortak";
                     const app = initializeApp(firebaseConfig);
                     auth = getAuth(app);
                     db = getFirestore(app);
+                    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
 
                     if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
@@ -815,46 +822,22 @@
                         await signInAnonymously(auth);
                     }
 
-                    // Uygulama 1 ile aynı ortak bulut dokümanını dinle
-                    sharedDocRef = doc(db, "artifacts", appId, "public", "data", "patrol_live_sync", "current_night");
-
+                    sharedDocRef = doc(db, "artifacts", appId, "public", "data", "poskiran_patrol", "shared_state");
                     onSnapshot(sharedDocRef, (snap) => {
                         isCloudReady = true;
-                        updateCloudStatusBadge(true, "Canlı Bağlı (Tüm Cihazlar)");
-
+                        updateCloudStatusBadge(true);
                         if (snap.exists()) {
-                            const data = snap.data();
-                            if (data && Array.isArray(data.guards)) {
-                                applyIncomingRemoteState(data);
-                            }
+                            applyIncomingRemoteState(snap.data());
                         } else {
                             persistSharedState();
                         }
-                    }, (err) => {
-                        console.error("Canlı takip dinleme hatası:", err);
-                        updateCloudStatusBadge(false, "Yerel Takip Modu");
+                    }, () => {
+                        updateCloudStatusBadge(isLanPeerReady);
                     });
-                } else {
-                    updateCloudStatusBadge(false, "Aynı Ağ Bağlantısı Bekleniyor");
                 }
             } catch (err) {
-                console.error("Bulut bağlantı hatası:", err);
-                updateCloudStatusBadge(false, "Aynı Ağ Bağlantısı Bekleniyor");
+                console.warn("Bulut bağlantısı başlatılamadı, ağ eşitlemesi devrede:", err);
             }
-
-            initLocalNetworkSync();
-
-            window.addEventListener("storage", (event) => {
-                if (event.key === SHARED_STORAGE_KEY && event.newValue) {
-                    try {
-                        const updated = JSON.parse(event.newValue);
-                        if (updated && Array.isArray(updated.guards)) {
-                            state = { ...state, ...updated };
-                            renderSummaryTableAndStats();
-                        }
-                    } catch (e) {}
-                }
-            });
         }
 
         window.addEventListener("load", () => {
